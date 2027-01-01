@@ -2,6 +2,13 @@
 
 A macOS menu bar app that shows CPU and GPU load and temperature. Click it for the five processes using the most CPU and GPU. No network access, no sudo, no dependencies.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/panel-dark.png">
+  <img src="docs/panel-light.png" width="338" alt="Four numbers in the menu bar, and the open panel with four rings, the top 5 CPU and GPU processes, and two items on their way to a notification">
+</picture>
+
+*Shown with sample data.*
+
 The menu bar shows four numbers:
 
 ```
