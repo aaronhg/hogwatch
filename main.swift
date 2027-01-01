@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         sampler.onTotals = { [weak self] in
             self?.show($0)
             self?.panel.totals = $0
+            LastReading.save(BarText($0).description)
         }
         sampler.onDetails = { [weak self] in self?.panel.update($0) }
         sampler.onWatching = { [weak self] in self?.panel.watch($0) }
@@ -74,6 +75,30 @@ private func notify(_ alert: Alert) {
         content.body = String(format: "Now around %.0f°", degrees)
     }
     UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+}
+
+/// The numbers in the menu bar, for --last
+private enum LastReading {
+    private static let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("dev.aatt.hogwatch")
+    private static let file = folder.appendingPathComponent("last")
+
+    static func save(_ text: String) {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? text.write(to: file, atomically: true, encoding: .utf8)
+    }
+
+    /// nil if the app has skipped a round: it does not run, or the Mac slept
+    static func load() -> String? {
+        guard let saved = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date,
+              (0...Settings.menuBarEvery * 1.5).contains(-saved.timeIntervalSinceNow) else { return nil }
+        return try? String(contentsOf: file, encoding: .utf8)
+    }
+}
+
+// --last: print the numbers in the menu bar without taking a new reading, or take one if they are old
+if CommandLine.arguments.contains("--last") {
+    print(LastReading.load() ?? BarText(Sampler().totalsOnce(seconds: 0.5)).description)
+    exit(0)
 }
 
 // --dump [seconds]: print one reading in the terminal, without the menu bar item

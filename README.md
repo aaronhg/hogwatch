@@ -33,7 +33,7 @@ To update, run `./build.sh` again (it runs the tests first), then quit hogwatch 
 
 hogwatch registers itself to open at login. To stop that, turn it off in System Settings > General > Login Items.
 
-For one reading in the terminal: `~/Applications/hogwatch.app/Contents/MacOS/hogwatch --dump 2`
+For one reading in the terminal: `~/Applications/hogwatch.app/Contents/MacOS/hogwatch --dump 2`. With `--last` instead, it prints only the numbers in the menu bar: at most 15 seconds old and without a new reading while the app runs, otherwise measured for half a second.
 
 ## Settings
 

@@ -132,6 +132,15 @@ final class Sampler {
         }
     }
 
+    /// For --last: only the numbers in the menu bar
+    func totalsOnce(seconds: Double) -> Totals {
+        queue.sync {
+            _ = cpu.read()
+            Thread.sleep(forTimeInterval: seconds)
+            return totals()
+        }
+    }
+
     /// For --dump: samples for the given seconds and returns the result
     func once(seconds: Double) -> (Totals, Details, sensors: String) {
         queue.sync {
