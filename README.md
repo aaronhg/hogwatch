@@ -73,3 +73,7 @@ Each one is sent once, and again only if it drops and comes back. A process alre
 - `Panel.swift`: the menu bar image and the panel
 - `main.swift`: app setup, notifications, open at login
 - `LICENSE-Stats`: the readers and sensor keys follow [Stats](https://github.com/exelban/stats) (MIT)
+
+## License
+
+MIT, see `LICENSE`.
