@@ -147,6 +147,8 @@ struct Watch {
     let notified: Bool
 
     var progress: Double { lasted / limit }
+    /// After the notification the status has no time, so it goes here
+    var detail: String { notified ? "\(rule) · \(shortDuration(lasted))" : rule }
     var status: String { notified ? "Notified" : "\(shortDuration(lasted)) / \(shortDuration(limit))" }
 }
 
@@ -223,9 +225,10 @@ func shortAge(_ etime: String) -> String {
     return "\(s)s"
 }
 
-/// Whole minutes: 420 → 7m; 6000 → 1h 40m; 10800 → 3h
+/// Whole minutes: 420 → 7m; 6000 → 1h 40m; 10800 → 3h; 183600 → 2d 3h
 func shortDuration(_ seconds: Double) -> String {
     let m = Int((seconds / 60).rounded())
+    if m >= 1440 { return "\(m / 1440)d \(m % 1440 / 60)h" }
     return m < 60 ? "\(m)m" : m % 60 == 0 ? "\(m / 60)h" : "\(m / 60)h \(m % 60)m"
 }
 

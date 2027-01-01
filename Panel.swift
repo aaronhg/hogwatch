@@ -94,7 +94,7 @@ func panelText(_ rows: [Row]) -> String {
     rows.compactMap { row in
         switch row {
         case .section(let s): return "— \(s) —"
-        case .watch(_, let w): return "\(w.status)\t\(w.name)\t\(w.rule)"
+        case .watch(_, let w): return "\(w.status)\t\(w.name)\t\(w.detail)"
         case .process(_, _, let u): return u.map { "\(percentText($0))\t\($0.name)\t\($0.pid) · \(shortAge($0.age))" }
         }
     }.joined(separator: "\n")
@@ -108,6 +108,7 @@ final class PanelView: NSView {
     private static let ring: CGFloat = 40
     private static let percentWidth: CGFloat = 52
     private static let statusWidth: CGFloat = 80
+    private static let notifiedWidth: CGFloat = 56      // leaves more room for the name, next to a longer detail
     private var rows: [Row] = []
     private let identities = Identities()
     private var details = Details()
@@ -339,10 +340,10 @@ final class PanelView: NSView {
             drawItem(usage, list: list, y, detail: shortAge(usage.age), value: percentText(usage), valueWidth: Self.percentWidth)
         case .watch(_, let w):
             if let usage = w.usage {
-                drawItem(usage, list: 2, y, detail: w.rule, value: w.status, valueWidth: Self.statusWidth)
+                drawItem(usage, list: 2, y, detail: w.detail, value: w.status, valueWidth: w.notified ? Self.notifiedWidth : Self.statusWidth)
             } else {
                 drawSymbol("thermometer.medium", .secondaryLabelColor, y)
-                drawTexts(w.name, detail: w.rule, value: w.status, valueWidth: Self.statusWidth, y)
+                drawTexts(w.name, detail: w.detail, value: w.status, valueWidth: w.notified ? Self.notifiedWidth : Self.statusWidth, y)
             }
         }
     }

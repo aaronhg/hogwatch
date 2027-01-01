@@ -62,14 +62,14 @@ import Foundation
         check(minutes(30, [], cpu: 50, gpu: 65) == [30], "heat: GPU counts on its own")
 
         // What the panel lists on the way to a notification
-        func list() -> [String] { rules.watching(5, from: 0.5).map { "\($0.name) \($0.rule) \($0.status)" } }
+        func list() -> [String] { rules.watching(5, from: 0.5).map { "\($0.name) \($0.detail) \($0.status)" } }
         rules = newRules()
         _ = minutes(4, [proc(5, 98, "node")])
         check(list() == [], "watching: nothing before half way")
         _ = minutes(1, [proc(5, 98, "node")])
         check(list() == ["node 80% CPU 5m / 10m"], "watching: shows up half way")
         _ = minutes(7, [proc(5, 98, "node")])
-        check(list() == ["node 80% CPU Notified"], "watching: stays after the notification")
+        check(list() == ["node 80% CPU · 12m Notified"], "watching: stays after the notification, with the time so far")
         _ = minutes(1, [])
         check(list() == [], "watching: gone after a drop")
         _ = tens(12, [proc(7, 9, "ReportCrash")])
@@ -80,7 +80,7 @@ import Foundation
         check(list() == ["node 80% CPU 7m / 10m"], "watching: one line for a process that meets both rules")
         _ = minutes(9, (10...19).map { proc($0, 99) })
         check(rules.watching(5, from: 0.5).count == 5, "watching: at most 5")
-        check(shortDuration(6000) == "1h 40m" && shortDuration(10800) == "3h" && shortDuration(419.8) == "7m", "shortDuration")
+        check(shortDuration(6000) == "1h 40m" && shortDuration(10800) == "3h" && shortDuration(419.8) == "7m" && shortDuration(183600) == "2d 3h", "shortDuration")
 
         check([10, 180, 60, 90].map { longDuration(minutes: $0) } == ["10 minutes", "3 hours", "1 hour", "90 minutes"], "longDuration")
         check(shortAge("02-05:32:36") == "2d 5h" && shortAge("00:27") == "27s" && shortAge("") == "", "shortAge")

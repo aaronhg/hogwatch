@@ -57,7 +57,7 @@ When the panel opens, the first lists compare with the last sample of the notifi
 | A process uses 5% of a core or more, in every 10-minute average (`WindowServer` is left out) | 3 hours |
 | The CPU or GPU is at 60° or more, as an average over each minute | 30 minutes |
 
-From half way on, the panel lists them under WATCHING with the time so far. After the notification the row says "Notified" until the process or temperature drops. The section is hidden when it is empty, and new rows appear the next time the panel opens.
+From half way on, the panel lists them under WATCHING with the time so far. After the notification the row says "Notified", still with the time, until the process ends or a later average is below the limit. For the 5% rule that can take up to 20 minutes, because its averages are 10 minutes long. The section is hidden when it is empty, and new rows appear the next time the panel opens.
 
 Each one is sent once, and again only if it drops and comes back. A process already reported for the first rule is not reported for the second. Time asleep does not count, and quitting hogwatch starts the clocks over. Allow notifications in System Settings > Notifications > hogwatch.
 
