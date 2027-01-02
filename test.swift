@@ -82,6 +82,27 @@ import Foundation
         check(rules.watching(5, from: 0.5).count == 5, "watching: at most 5")
         check(shortDuration(6000) == "1h 40m" && shortDuration(10800) == "3h" && shortDuration(419.8) == "7m" && shortDuration(183600) == "2d 3h", "shortDuration")
 
+        let watched = Watch(usage: proc(409, 7, "audiod"), name: "audiod", rule: "5% CPU", lasted: 11400, limit: 10800, notified: true)
+        check(report(watched, app: "Audio", path: "/usr/sbin/audiod", latest: ProcSample(name: "audiod", age: "01:00:00", cpuSeconds: 360),
+                     cpu: [proc(409, 6.5)], gpu: [proc(409, 2)], window: 2, system: "macOS") == """
+              Reported by hogwatch, a menu bar monitor on this Mac
+              Process: audiod, PID 409, running for 1h 0m
+              Shown as: Audio
+              Path: /usr/sbin/audiod
+              At or above 5% CPU for 3h 10m at the last check (100% = one core; time asleep not counted)
+              Now: CPU 6.5%, GPU 2.0% (average over the last 2s)
+              Since it started: 6m of CPU time, 10.0% on average
+              macOS
+              """, "report: a process")
+        let warm = Watch(usage: nil, name: "GPU TEMP", rule: "60°", lasted: 1080, limit: 1800, notified: false)
+        check(report(warm, now: 64.6, cpu: [proc(5, 98, "node"), proc(6, 120, "swift")], gpu: [], window: 2, system: "macOS") == """
+              Reported by hogwatch, a menu bar monitor on this Mac
+              GPU temperature: at or above 60° for 18m at the last check (time asleep not counted)
+              Now: 65°
+              Most CPU (100% = one core), average over the last 2s: swift 120.0% (PID 6), node 98.0% (PID 5)
+              macOS
+              """, "report: a temperature")
+
         check([10, 180, 60, 90].map { longDuration(minutes: $0) } == ["10 minutes", "3 hours", "1 hour", "90 minutes"], "longDuration")
         check(shortAge("02-05:32:36") == "2d 5h" && shortAge("00:27") == "27s" && shortAge("") == "", "shortAge")
         let six = (1...6).map { Usage(pid: $0, name: "", age: "", percent: Double($0)) }

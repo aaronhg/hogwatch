@@ -34,7 +34,7 @@ final class Identities {
         NSRunningApplication(processIdentifier: usage.pid)?.localizedName ?? usage.name
     }
 
-    private static func executablePath(_ pid: Int32) -> String? {
+    static func executablePath(_ pid: Int32) -> String? {
         var buffer = [CChar](repeating: 0, count: 4096)
         return proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 ? String(cString: buffer) : nil
     }

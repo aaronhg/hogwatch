@@ -118,7 +118,9 @@ final class PanelView: NSView {
     var totals = Totals() { didSet { contentChanged() } }
     private var picture: NSImage?  // the drawn panel, until its content changes
     private var pin: Pin?
+    private var copied: String?    // the temperature row that was clicked last
     private var hovered: Int?      // index into rows
+    var pasteboard = NSPasteboard.general
     private let highlight = Highlight()
 
     init() {
@@ -188,15 +190,18 @@ final class PanelView: NSView {
 
     // MARK: Mouse
 
-    /// The process row at a point, with its index and top edge
-    private func row(at point: NSPoint) -> (index: Int, y: CGFloat, list: Int, slot: Int, usage: Usage)? {
+    /// watch is nil in the top lists, usage is nil for a temperature
+    private typealias Hit = (index: Int, y: CGFloat, list: Int, slot: Int, usage: Usage?, watch: Watch?)
+
+    /// The row at a point that reacts to a click, with its index and top edge
+    private func row(at point: NSPoint) -> Hit? {
         var y = Self.header
         for (i, row) in rows.enumerated() {
             if point.y >= y, point.y < y + row.height {
                 guard bounds.contains(point) else { return nil }
                 switch row {
-                case .process(let list, let slot, let usage?): return (i, y, list, slot, usage)
-                case .watch(let slot, let w): return w.usage.map { (i, y, 2, slot, $0) }
+                case .process(let list, let slot, let usage?): return (i, y, list, slot, usage, nil)
+                case .watch(let slot, let w): return (i, y, 2, slot, w.usage, w)
                 default: return nil
                 }
             }
@@ -214,7 +219,7 @@ final class PanelView: NSView {
     override func mouseExited(with event: NSEvent) { hover(nil) }
 
     /// Only moves the highlight. Redrawing the panel on every row the pointer crosses costs far more.
-    private func hover(_ hit: (index: Int, y: CGFloat, list: Int, slot: Int, usage: Usage)?) {
+    private func hover(_ hit: Hit?) {
         guard hit?.index != hovered else { return }
         hovered = hit?.index
         highlight.isHidden = hit == nil
@@ -231,7 +236,14 @@ final class PanelView: NSView {
         let point = convert(event.locationInWindow, from: nil)
         // Only the first click of a double click counts: the second one would land on the new quit button
         guard event.clickCount == 1, let hit = row(at: point) else { return }
-        if let p = pin, p.list == hit.list, p.pid == hit.usage.pid {
+        guard let usage = hit.usage else {       // a temperature: nothing to pin or quit
+            hit.watch.map(copy)
+            pin = nil
+            copied = hit.watch?.name
+            return refresh()
+        }
+        copied = nil
+        if let p = pin, p.list == hit.list, p.pid == usage.pid {
             if p.canQuit, iconRect(hit.y).insetBy(dx: -3, dy: -3).contains(point) {
                 quitProcess(p.pid, force: p.asked)
                 pin?.asked = true
@@ -240,9 +252,23 @@ final class PanelView: NSView {
             }
         } else {
             // Signal 0 only checks whether we are allowed to signal it
-            pin = Pin(list: hit.list, slot: hit.slot, pid: hit.usage.pid, name: hit.usage.name, canQuit: kill(hit.usage.pid, 0) == 0)
+            pin = Pin(list: hit.list, slot: hit.slot, pid: usage.pid, name: usage.name, canQuit: kill(usage.pid, 0) == 0)
+            hit.watch.map(copy)
         }
         refresh()
+    }
+
+    /// Leaves out the arguments of the process, because they can hold passwords
+    private func copy(_ w: Watch) {
+        let time = DateFormatter()
+        time.locale = Locale(identifier: "en_US_POSIX")
+        time.dateFormat = "yyyy-MM-dd HH:mm"
+        let text = report(w, app: w.usage.map(Identities.displayName), path: w.usage.flatMap { Identities.executablePath($0.pid) },
+                          latest: w.usage.flatMap { details.procs[$0.pid] }, now: w.name == "CPU TEMP" ? totals.cpuTemp : totals.gpuTemp,
+                          cpu: details.cpu, gpu: details.gpu, window: details.window,
+                          system: "macOS \(ProcessInfo.processInfo.operatingSystemVersionString.replacingOccurrences(of: "Version ", with: "")), \(time.string(from: Date()))")
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
     }
 
     func opened() {
@@ -254,6 +280,7 @@ final class PanelView: NSView {
         isOpen = false
         identities.forget()
         pin = nil
+        copied = nil
         hover(nil)
         fitWatching()
     }
@@ -343,7 +370,7 @@ final class PanelView: NSView {
                 drawItem(usage, list: 2, y, detail: w.detail, value: w.status, valueWidth: w.notified ? Self.notifiedWidth : Self.statusWidth)
             } else {
                 drawSymbol("thermometer.medium", .secondaryLabelColor, y)
-                drawTexts(w.name, detail: w.detail, value: w.status, valueWidth: w.notified ? Self.notifiedWidth : Self.statusWidth, y)
+                drawTexts(w.name, detail: copied == w.name ? "Copied" : w.detail, value: w.status, valueWidth: w.notified ? Self.notifiedWidth : Self.statusWidth, y)
             }
         }
     }
@@ -360,7 +387,7 @@ final class PanelView: NSView {
         } else {
             identity.icon.draw(in: iconRect(y))
         }
-        drawTexts(identity.name, detail: pin.map { $0.asked ? "Quitting…" : "PID \($0.pid)" } ?? detail,
+        drawTexts(identity.name, detail: pin.map { $0.asked ? "Quitting…" : (list == 2 ? "Copied · " : "") + "PID \($0.pid)" } ?? detail,
                   value: value, valueWidth: valueWidth, y)
     }
 

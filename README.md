@@ -20,6 +20,8 @@ The panel shows the same four numbers as rings from 0 to 100. A ring turns orang
 
 Click a process to pin it: the row stays in place while the numbers keep updating, shows the PID, and its icon turns into ✕. Click ✕ to quit the process. If it is still there, the ✕ turns red and a second click forces it to quit. Processes you have no permission to quit, such as `WindowServer`, get no ✕. Click the row again to unpin it.
 
+Clicking a row under WATCHING also copies what hogwatch knows about it, ready to paste into a question to an AI: for a process its PID, path, how long it has been busy and its CPU use now and since it started; for a temperature the busiest processes. The arguments of a process are left out, because they can hold passwords.
+
 ## Install
 
 Needs macOS 13 or later and the Command Line Tools (`xcode-select --install`).

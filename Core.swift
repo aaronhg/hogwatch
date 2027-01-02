@@ -152,6 +152,39 @@ struct Watch {
     var status: String { notified ? "Notified" : "\(shortDuration(lasted)) / \(shortDuration(limit))" }
 }
 
+/// What a click on a watched row copies: plain facts to paste into a question about it.
+/// app: the name the system shows, if it differs; latest: the process in the newest sample; now: the temperature
+func report(_ w: Watch, app: String? = nil, path: String? = nil, latest: ProcSample? = nil, now: Double? = nil,
+            cpu: [Usage], gpu: [Usage], window: Double, system: String) -> String {
+    let share = { (p: Double) in String(format: "%.1f%%", p) }
+    let over = "average over the last \(Int(window.rounded()))s"
+    var lines: [String] = []
+    if let u = w.usage {
+        let age = latest?.age ?? u.age
+        lines += ["Process: \(u.name), PID \(u.pid), running for \(shortAge(age))"]
+        if let app, app != u.name { lines.append("Shown as: \(app)") }
+        if let path { lines.append("Path: \(path)") }
+        lines.append("At or above \(w.rule) for \(shortDuration(w.lasted)) at the last check (100% = one core; time asleep not counted)")
+        if window > 0 {
+            let gpuShare = gpu.first { $0.pid == u.pid }.map { ", GPU \(share($0.percent))" } ?? ""
+            lines.append("Now: CPU \(share(cpu.first { $0.pid == u.pid }?.percent ?? 0))\(gpuShare) (\(over))")
+        }
+        if let used = latest?.cpuSeconds, let lived = parseTime(Substring(age)), lived > 0 {
+            lines.append("Since it started: \(shortDuration(used)) of CPU time, \(share(used / lived * 100)) on average")
+        }
+    } else {
+        lines.append("\(w.name == "CPU TEMP" ? "CPU" : "GPU") temperature: at or above \(w.rule) for \(shortDuration(w.lasted)) at the last check (time asleep not counted)")
+        if let now { lines.append(String(format: "Now: %.0f°", now)) }
+        func list(_ title: String, _ usages: [Usage]) {
+            let busiest = top(usages).map { "\($0.name) \(share($0.percent)) (PID \($0.pid))" }
+            if !busiest.isEmpty { lines.append("\(title), \(over): \(busiest.joined(separator: ", "))") }
+        }
+        list("Most CPU (100% = one core)", cpu)
+        list("Most GPU (100% = the whole GPU)", gpu)
+    }
+    return (["Reported by hogwatch, a menu bar monitor on this Mac"] + lines + [system]).joined(separator: "\n")
+}
+
 struct AlertRules {
     private var busy, steady, heat: StretchTracker
     private let steadyIgnores: Set<String>
